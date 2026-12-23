@@ -355,7 +355,11 @@ function meow(k='bean',cx=ac){if(mute||!cx)return;const {d,f,m}=MEOW[k],n=cx.cur
  for(const [fr,q,g] of [[[300,420,950,800,420],4,1],[[1100,2350,1650,1250,800],7,.75],[[2600,3200,2900,2700,2400],9,.28]]){const b=cx.createBiquadFilter(),gn=cx.createGain();b.type='bandpass';b.Q.value=q;move(b.frequency,fr.map(x=>x*m));gn.gain.value=g;voice.connect(b);soft.connect(sg);sg.connect(b);b.connect(gn).connect(mouth)}
  env.gain.setValueAtTime(0,n);[[.08,.07],[.2,.2],[.45,.3],[.7,.2],[1,0]].forEach(([t,v])=>env.gain.linearRampToValueAtTime(v,n+t*d));
  mouth.connect(env).connect(cx.destination);[voice,soft,wob].forEach(o=>{o.start(n);o.stop(n+d+.05)})}
-const wake=()=>{if(!ac)try{ac=new(window.AudioContext||webkitAudioContext)()}catch(e){};ac&&ac.resume()};
+// iPhones only start sound inside a real tap (a swipe doesn't count), and mute web audio in silent mode unless it's marked as playback
+const wake=()=>{if(navigator.userActivation&&!navigator.userActivation.isActive)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!ac)try{ac=new(window.AudioContext||webkitAudioContext)();const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}catch(e){}
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{})};
+for(const t of ['touchend','pointerup','click','keydown'])addEventListener(t,wake,{capture:true,passive:true});
 $('#mute').onclick=e=>{mute=!mute;const b=e.currentTarget;b.classList.toggle('off',mute);b.setAttribute('aria-label',mute?'Sound off':'Sound on')};
 
 /* ---------- motion ---------- */
